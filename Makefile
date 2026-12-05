@@ -18,7 +18,7 @@ docker_setup:
 # Subir containers em modo desenvolvimento
 docker_dev: docker_setup
 	docker compose -f docker-compose.dev.yml build
-	docker compose -f docker-compose.dev.yml up -d
+	docker compose -f docker-compose.dev.yml up -d --wait
 	docker compose -f docker-compose.dev.yml exec backend python manage.py migrate --fake-initial
 
 # Regenerar o schema OpenAPI (openapi/schema.yml) e os tipos do frontend (src/types/api.d.ts)
