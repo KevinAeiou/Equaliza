@@ -1,9 +1,18 @@
+ifeq ($(OS),Windows_NT)
 SHELL := powershell.exe
 .SHELLFLAGS := -NoProfile -NonInteractive -Command
+SETUP_ENV := if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+THEN := ;
+SUDO :=
+else
+SETUP_ENV := test -f backend/.env || cp backend/.env.example backend/.env
+THEN := &&
+SUDO := sudo
+endif
 
 # Configuração inicial
 docker_setup:
-	if (-not (Test-Path backend/.env)) { Copy-Item backend/.env.example backend/.env }
+	$(SETUP_ENV)
 	docker volume create equaliza_dbdata
 
 # Subir containers em modo desenvolvimento
@@ -14,8 +23,8 @@ docker_dev: docker_setup
 
 # Regenerar o schema OpenAPI (openapi/schema.yml) e os tipos do frontend (src/types/api.d.ts)
 gen_api:
-	Set-Location backend; python manage.py spectacular --settings=config.settings.ci --file ../openapi/schema.yml
-	Set-Location frontend; npm run gen:api
+	cd backend $(THEN) python manage.py spectacular --settings=config.settings.ci --file ../openapi/schema.yml
+	cd frontend $(THEN) npm run gen:api
 
 # Povoar o banco de desenvolvimento com dados de demonstração (recria a cada execução)
 docker_seed:
@@ -26,7 +35,7 @@ docker_prod: docker_setup
 	docker compose -f docker-compose.prod.yml build
 	docker compose -f docker-compose.prod.yml up -d
 	docker compose -f docker-compose.prod.yml exec backend python manage.py migrate
-	docker restart equaliza-nginx-1
+	$(SUDO) docker restart equaliza-nginx-1
 
 # Forçar rebuild limpo (apenas quando necessário)
 docker_rebuild_dev:
@@ -36,7 +45,7 @@ docker_rebuild_dev:
 docker_rebuild_prod:
 	docker compose -f docker-compose.prod.yml build --no-cache
 	docker compose -f docker-compose.prod.yml up -d
-	docker restart equaliza-nginx-1
+	$(SUDO) docker restart equaliza-nginx-1
 
 # Limpeza de containers, volumes e imagens antigas
 docker_clean:
