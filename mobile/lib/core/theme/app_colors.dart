@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Tokens de cor do Equaliza, espelhando as variáveis do `globals.css` do frontend.
 @immutable
