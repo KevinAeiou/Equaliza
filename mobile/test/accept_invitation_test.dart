@@ -12,7 +12,7 @@ import 'package:equaliza/features/auth/auth_service.dart';
 import 'package:equaliza/features/auth/login_screen.dart';
 import 'package:equaliza/models/member.dart';
 import 'package:equaliza/models/user.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 
