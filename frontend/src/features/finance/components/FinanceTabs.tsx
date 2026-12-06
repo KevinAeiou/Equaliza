@@ -32,7 +32,7 @@ export const FinanceTabs = ({
 
 	return (
 		<div className="flex min-h-0 flex-1 flex-col gap-4">
-			<div role="tablist" aria-label="Tipo de movimentação" className="grid grid-cols-2 gap-3 sm:max-w-xl">
+			<div role="tablist" aria-label="Tipo de movimentação" className="grid grid-cols-2 gap-3">
 				{tabs.map(({ value, label, total, icon: Icon, iconClassName }) => {
 					const selected = type === value
 
