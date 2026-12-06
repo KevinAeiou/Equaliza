@@ -88,7 +88,7 @@ export const FinanceScreen = () => {
 
 			<Link
 				href="/finance/recurring"
-				className="flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/60 sm:max-w-xl"
+				className="flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/60"
 			>
 				<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-income-soft text-income">
 					<Repeat className="size-4" />
