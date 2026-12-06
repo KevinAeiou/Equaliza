@@ -86,24 +86,6 @@ export const FinanceScreen = () => {
 				onChange={setFilters}
 			/>
 
-			<Link
-				href="/finance/recurring"
-				className="flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-muted/60"
-			>
-				<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-income-soft text-income">
-					<Repeat className="size-4" />
-				</span>
-
-				<span className="flex min-w-0 flex-1 flex-col">
-					<span className="text-sm font-medium">Recorrentes</span>
-					<span className="text-xs text-muted-foreground">
-						Lançamentos que se repetem automaticamente
-					</span>
-				</span>
-
-				<ChevronRight className="size-4 text-muted-foreground" />
-			</Link>
-
 			<FinanceTabs
 				refresh={refresh}
 				type={type}
@@ -111,6 +93,25 @@ export const FinanceScreen = () => {
 				setOpen={setOpen}
 				setFinanceId={setFinanceId}
 				filters={filters}
+				aside={(
+					<Link
+						href="/finance/recurring"
+						className="flex items-center gap-3 rounded-xl border bg-card p-3 sm:p-4 transition-colors hover:bg-muted/60"
+					>
+						<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-income-soft text-income">
+							<Repeat className="size-4" />
+						</span>
+
+						<span className="flex min-w-0 flex-1 flex-col">
+							<span className="text-sm font-medium">Recorrentes</span>
+							<span className="text-xs text-muted-foreground">
+								Lançamentos que se repetem automaticamente
+							</span>
+						</span>
+
+						<ChevronRight className="size-4 text-muted-foreground" />
+					</Link>
+				)}
 			/>
 
 			<FinanceDialog
