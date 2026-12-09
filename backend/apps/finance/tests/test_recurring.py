@@ -7,7 +7,7 @@ from apps.families.enums import FamilyRole
 from apps.families.models import Family, FamilyMember
 from apps.finance.enums import CategoryType, RecurrenceFrequency
 from apps.finance.models import Expense, FinancialCategory, Income, RecurringTransaction
-from apps.finance.services import GenerateRecurringTransactionsService
+from apps.finance.services import GenerateRecurringTransactionsService, UpdateRecurringTransactionService
 from apps.finance.utils import occurrence_count, occurrence_date
 from apps.users.models import User
 
@@ -92,6 +92,62 @@ class RecurringTransactionTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(Expense.objects.count(), 1)
+
+    def test_entries_of_recurrence_with_end_date_are_numbered(self):
+        self.client.post(
+            URL,
+            self.payload(description="Compras", start_date="2020-01-05", end_date="2020-03-20"),
+        )
+
+        self.assertEqual(
+            list(Expense.objects.order_by("date").values_list("description", flat=True)),
+            ["Compras 1/3", "Compras 2/3", "Compras 3/3"],
+        )
+
+    def test_numbering_continues_across_runs(self):
+        RecurringTransaction.objects.create(
+            family=self.family, type=CategoryType.EXPENSE, amount="10.00", category=self.expense_category,
+            description="Compras", frequency=RecurrenceFrequency.MONTHLY, start_date=date(2026, 1, 1),
+            next_date=date(2026, 1, 1), end_date=date(2026, 6, 1), created_by=self.user,
+        )
+
+        GenerateRecurringTransactionsService.execute(today=date(2026, 2, 10))
+        GenerateRecurringTransactionsService.execute(today=date(2026, 3, 10))
+
+        self.assertEqual(
+            list(Expense.objects.order_by("date").values_list("description", flat=True)),
+            ["Compras 1/6", "Compras 2/6", "Compras 3/6"],
+        )
+
+    def test_changing_the_end_date_only_affects_future_entries(self):
+        recurring = RecurringTransaction.objects.create(
+            family=self.family, type=CategoryType.EXPENSE, amount="10.00", category=self.expense_category,
+            description="Moradia", frequency=RecurrenceFrequency.MONTHLY, start_date=date(2026, 1, 1),
+            next_date=date(2026, 1, 1), end_date=date(2026, 3, 1), created_by=self.user,
+        )
+
+        GenerateRecurringTransactionsService.execute(today=date(2026, 2, 10))
+        UpdateRecurringTransactionService.execute(recurring=recurring, data={"end_date": date(2026, 5, 1)})
+        recurring.refresh_from_db()
+        GenerateRecurringTransactionsService.execute(today=date(2026, 4, 10))
+
+        self.assertEqual(
+            list(Expense.objects.order_by("date").values_list("description", flat=True)),
+            ["Moradia 1/3", "Moradia 2/3", "Moradia 3/5", "Moradia 4/5"],
+        )
+
+    def test_entries_without_end_date_keep_the_description(self):
+        self.client.post(URL, self.payload(description="Aluguel", start_date="2020-01-05"))
+
+        self.assertEqual(Expense.objects.order_by("date").first().description, "Aluguel")
+
+    def test_numbering_without_description_uses_the_category_name(self):
+        self.client.post(URL, self.payload(start_date="2020-01-05", end_date="2020-02-20"))
+
+        self.assertEqual(
+            list(Expense.objects.order_by("date").values_list("description", flat=True)),
+            ["Moradia 1/2", "Moradia 2/2"],
+        )
 
     def test_income_recurrence_creates_incomes(self):
         self.client.post(
