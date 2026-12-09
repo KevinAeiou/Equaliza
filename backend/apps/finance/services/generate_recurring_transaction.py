@@ -1,9 +1,10 @@
 from django.db import transaction
 from django.utils import timezone
 
+from apps.finance.constants import DESCRIPTION_MAX_LENGTH
 from apps.finance.enums import CategoryType
 from apps.finance.models import Expense, Income, RecurringTransaction
-from apps.finance.utils import occurrence_date
+from apps.finance.utils import occurrence_count, occurrence_date
 
 
 class GenerateRecurringTransactionsService:
@@ -37,6 +38,18 @@ class GenerateRecurringTransactionsService:
         return created
 
     @staticmethod
+    def _description(recurring, number):
+        if not recurring.end_date:
+            return recurring.description
+
+        total = occurrence_count(recurring.start_date, recurring.frequency, recurring.end_date)
+        suffix = f"{number}/{total}"
+        text = recurring.description or recurring.category.name
+        base = text[: DESCRIPTION_MAX_LENGTH - len(suffix) - 1]
+
+        return f"{base} {suffix}".strip()
+
+    @staticmethod
     @transaction.atomic
     def _generate(recurring, today):
         model = GenerateRecurringTransactionsService.MODELS[recurring.type]
@@ -47,7 +60,9 @@ class GenerateRecurringTransactionsService:
                 family=recurring.family,
                 amount=recurring.amount,
                 date=recurring.next_date,
-                description=recurring.description,
+                description=GenerateRecurringTransactionsService._description(
+                    recurring, recurring.generated_count + 1
+                ),
                 category=recurring.category,
                 created_by=recurring.created_by,
                 updated_by=recurring.created_by,
