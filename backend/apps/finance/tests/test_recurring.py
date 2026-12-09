@@ -8,7 +8,7 @@ from apps.families.models import Family, FamilyMember
 from apps.finance.enums import CategoryType, RecurrenceFrequency
 from apps.finance.models import Expense, FinancialCategory, Income, RecurringTransaction
 from apps.finance.services import GenerateRecurringTransactionsService
-from apps.finance.utils import occurrence_date
+from apps.finance.utils import occurrence_count, occurrence_date
 from apps.users.models import User
 
 URL = "/api/finances/recurring/"
@@ -20,6 +20,13 @@ class OccurrenceDateTests(APITestCase):
 
         self.assertEqual(occurrence_date(start, RecurrenceFrequency.MONTHLY, 1), date(2026, 2, 28))
         self.assertEqual(occurrence_date(start, RecurrenceFrequency.MONTHLY, 2), date(2026, 3, 31))
+
+    def test_occurrence_count(self):
+        self.assertEqual(occurrence_count(date(2026, 1, 31), RecurrenceFrequency.MONTHLY, date(2026, 2, 28)), 2)
+        self.assertEqual(occurrence_count(date(2026, 1, 31), RecurrenceFrequency.MONTHLY, date(2026, 2, 27)), 1)
+        self.assertEqual(occurrence_count(date(2026, 1, 1), RecurrenceFrequency.WEEKLY, date(2026, 1, 15)), 3)
+        self.assertEqual(occurrence_count(date(2024, 2, 29), RecurrenceFrequency.YEARLY, date(2025, 2, 27)), 1)
+        self.assertEqual(occurrence_count(date(2026, 1, 1), RecurrenceFrequency.MONTHLY, date(2026, 1, 1)), 1)
 
     def test_weekly_and_yearly(self):
         self.assertEqual(occurrence_date(date(2026, 1, 1), RecurrenceFrequency.WEEKLY, 2), date(2026, 1, 15))
