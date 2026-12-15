@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/session/app_scope.dart';
+import '../../core/session/shared_filters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/brand.dart';
@@ -31,6 +32,8 @@ class _HomeShellState extends State<HomeShell> {
       ? AppSection.family
       : AppSection.dashboard;
 
+  final _filters = SharedFilters();
+  int? _filtersFamily;
   EntryType _financeType = EntryType.expense;
   String? _settlementMonth;
   int? _settlementPayTo;
@@ -72,6 +75,11 @@ class _HomeShellState extends State<HomeShell> {
       );
     }
 
+    if (_filtersFamily != user.currentFamily?.id) {
+      _filtersFamily = user.currentFamily?.id;
+      _filters.reset();
+    }
+
     // A chave da família recarrega a tela quando a família atual muda.
     final key = ValueKey('${_section.name}-${user.currentFamily?.id}-${_section == AppSection.finance ? _financeType.name : ''}${_section == AppSection.settlement ? '$_settlementMonth-$_settlementPayTo' : ''}');
 
@@ -93,6 +101,7 @@ class _HomeShellState extends State<HomeShell> {
     return ShellScope(
       current: _section,
       navigate: _navigate,
+      filters: _filters,
       child: PopScope(
         // O botão voltar leva ao dashboard antes de sair do app.
         canPop: _section == AppSection.dashboard,
