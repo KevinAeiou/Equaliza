@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../core/session/shared_filters.dart';
 import '../../models/finance.dart';
 
 /// Seções do app, na mesma ordem do menu do web.
@@ -28,12 +29,21 @@ typedef NavigateCallback = void Function(AppSection section, {EntryType? entryTy
 
 /// Permite que as telas troquem de seção (ex.: "Ver todas" no dashboard).
 class ShellScope extends InheritedWidget {
-  const ShellScope({super.key, required this.current, required this.navigate, required super.child});
+  const ShellScope({
+    super.key,
+    required this.current,
+    required this.navigate,
+    required this.filters,
+    required super.child,
+  });
 
   final AppSection current;
   final NavigateCallback navigate;
+  final SharedFilters filters;
 
   static ShellScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<ShellScope>()!;
+
+  static ShellScope read(BuildContext context) => context.getInheritedWidgetOfExactType<ShellScope>()!;
 
   @override
   bool updateShouldNotify(ShellScope oldWidget) => oldWidget.current != current;
