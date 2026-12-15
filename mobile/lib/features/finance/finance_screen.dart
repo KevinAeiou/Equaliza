@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/network/api_exception.dart';
 import '../../core/session/app_scope.dart';
+import '../../core/session/shared_filters.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/utils/period.dart';
@@ -15,6 +16,7 @@ import '../../models/finance.dart';
 import '../category/category_service.dart';
 import '../dashboard/dashboard_service.dart';
 import '../recurring/recurring_screen.dart';
+import '../shell/app_section.dart';
 import 'finance_form_sheet.dart';
 import 'finance_service.dart';
 
@@ -31,7 +33,6 @@ class FinanceScreen extends StatefulWidget {
 
 class _FinanceScreenState extends State<FinanceScreen> {
   late EntryType _type = widget.initialType;
-  PeriodFilters _filters = PeriodFilters.initial();
   List<Category> _categories = [];
   List<FinanceMember> _members = [];
   List<FinanceEntry>? _entries;
@@ -44,7 +45,21 @@ class _FinanceScreenState extends State<FinanceScreen> {
     super.initState();
     _loadCategories();
     _loadMembers();
-    _load();
+    if (_shared.value.categories.isEmpty) _load();
+  }
+
+  SharedFilters get _shared => ShellScope.read(context).filters;
+
+  Set<int> get _typeCategoryIds => {for (final category in _typeCategories) category.id};
+
+  PeriodFilters get _filters {
+    final shared = _shared.value;
+
+    if (_categories.isEmpty) return shared;
+
+    final ids = _typeCategoryIds;
+
+    return shared.copyWith(categories: shared.categories.where(ids.contains).toList());
   }
 
   Future<void> _loadCategories() async {
@@ -53,6 +68,8 @@ class _FinanceScreenState extends State<FinanceScreen> {
       if (mounted) setState(() => _categories = categories);
     } catch (_) {
       // O formulário e os filtros mostram a lista vazia.
+    } finally {
+      if (mounted && _shared.value.categories.isNotEmpty) _load();
     }
   }
 
@@ -91,13 +108,15 @@ class _FinanceScreenState extends State<FinanceScreen> {
 
   void _apply({EntryType? type, PeriodFilters? filters}) {
     setState(() {
-      // As categorias do filtro pertencem a um tipo; ao trocar de aba, elas são limpas.
-      if (type != null && type != _type) {
-        _type = type;
-        _filters = _filters.copyWith(categories: []);
-      }
+      if (type != null && type != _type) _type = type;
 
-      if (filters != null) _filters = filters;
+      if (filters != null) {
+        final others = _categories.isEmpty
+            ? const <int>[]
+            : _shared.value.categories.where((id) => !_typeCategoryIds.contains(id));
+
+        _shared.value = filters.copyWith(categories: [...others, ...filters.categories]);
+      }
 
       _entries = null;
     });
