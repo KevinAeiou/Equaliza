@@ -42,6 +42,7 @@ export const useDashboardCategories = () => {
 	}, [])
 
 	return {
+		categories,
 		categoryOptions,
 		categoryGroups,
 	}
