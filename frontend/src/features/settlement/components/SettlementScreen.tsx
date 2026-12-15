@@ -1,13 +1,16 @@
 "use client"
 
 import { useRouter, useSearchParams } from "next/navigation"
+import { endOfMonth, format, parse, startOfMonth } from "date-fns"
 import { useState } from "react"
 import { HeaderScreen } from "@/src/components/headerScreen"
 import { useAuth } from "@/src/components/providers/AuthProvider"
+import { useSharedFilters } from "@/src/components/providers/FiltersProvider"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/src/components/ui/tabs"
 import { UserRole } from "@/src/types"
 import { useSettlementBalance } from "../hooks/useSettlementBalance"
 import { currentMonth, isValidMonth } from "../utils"
+import { PeriodType } from "../../dashboard/schemas/filters.schema"
 import { MembersTable } from "./MembersTable"
 import { MonthNavigator } from "./MonthNavigator"
 import { PaymentDialog } from "./PaymentDialog"
@@ -19,8 +22,13 @@ export const SettlementScreen = () => {
 	const params = useSearchParams()
 	const { user } = useAuth()
 
+	const { filters, setFilters } = useSharedFilters()
+
 	const queryMonth = params.get("month")
-	const month = isValidMonth(queryMonth) ? queryMonth : currentMonth()
+	const sharedMonth = format(filters.period.from, "yyyy-MM")
+	const month = isValidMonth(queryMonth)
+		? queryMonth
+		: sharedMonth > currentMonth() ? currentMonth() : sharedMonth
 
 	const [refresh, setRefresh] = useState(0)
 	const [payTo, setPayTo] = useState<number | undefined>(() => {
@@ -34,7 +42,16 @@ export const SettlementScreen = () => {
 
 	const canCancel = user?.role === UserRole.OWNER || user?.role === UserRole.ADMIN
 
-	const changeMonth = (value: string) => router.replace(`/settlement?month=${value}`)
+	const changeMonth = (value: string) => {
+		const date = parse(value, "yyyy-MM", new Date())
+
+		setFilters({
+			type: PeriodType.MONTH,
+			period: { from: startOfMonth(date), to: endOfMonth(date) },
+		})
+
+		router.replace(`/settlement?month=${value}`)
+	}
 
 	const openPayment = (receiver?: number) => {
 		setPayTo(receiver)
