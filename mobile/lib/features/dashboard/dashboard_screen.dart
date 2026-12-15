@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/network/api_exception.dart';
+import '../../core/session/shared_filters.dart';
 import '../../core/utils/period.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/error_view.dart';
@@ -12,6 +13,7 @@ import '../../models/insights.dart';
 import '../category/category_service.dart';
 import '../finance/finance_service.dart';
 import '../settlement/settlement_months.dart';
+import '../shell/app_section.dart';
 import 'dashboard_service.dart';
 import 'dashboard_widgets.dart';
 import 'insights_widgets.dart';
@@ -38,7 +40,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  PeriodFilters _filters = PeriodFilters.initial();
+  late PeriodFilters _filters;
   List<Category> _categories = [];
   DashboardData? _data;
   InsightsReport? _insights;
@@ -50,10 +52,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void initState() {
     super.initState();
+    _filters = _shared.value.copyWith(members: const []);
     _loadCategories();
     _load();
     _loadInsights();
   }
+
+  SharedFilters get _shared => ShellScope.read(context).filters;
 
   Future<void> _loadCategories() async {
     try {
@@ -127,6 +132,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _refresh() => Future.wait([_load(), _loadInsights()]);
 
   void _apply(PeriodFilters filters) {
+    _shared.value = filters.copyWith(members: _shared.value.members);
+
     setState(() {
       _filters = filters;
       _data = null;
