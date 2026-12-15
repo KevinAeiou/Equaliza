@@ -1,14 +1,14 @@
 "use client"
 
 import { format } from "date-fns"
-import { useState } from "react"
+import { useMemo, useState } from "react"
+import { useSharedFilters } from "@/src/components/providers/FiltersProvider"
 import { FilterButton } from "@/src/components/filters"
 import { HeaderScreen } from "@/src/components/headerScreen"
 import { useDashboardCategories } from "../hooks/useDashboardCategories"
 import { useDashboardInsights } from "../hooks/useDashboardInsights"
 import { useDashboardCharts } from "../hooks/useDashboardCharts"
 import { useDashboardTrend } from "../hooks/useDashboardTrend"
-import { getDefaultValues, FormDashboardFilterSchemaType } from "../schemas/filters.schema"
 import { ActiveFilters } from "./ActiveFilters"
 import { CategoryBreakdown } from "./CategoryBreakdown"
 import { CategoryVsAverage } from "./CategoryVsAverage"
@@ -22,8 +22,11 @@ import { SummaryCards } from "./SummaryCards"
 
 export const DashboardScreen = () => {
 	const [showFilters, setShowFilters] = useState<boolean>(false)
-	const [filters, setFilters] = useState<FormDashboardFilterSchemaType>(
-		getDefaultValues()
+	const { filters: shared, setFilters } = useSharedFilters()
+
+	const filters = useMemo(
+		() => ({ type: shared.type, period: shared.period, categories: shared.categories }),
+		[shared.type, shared.period, shared.categories]
 	)
 
 	const { categoryOptions, categoryGroups } = useDashboardCategories()
