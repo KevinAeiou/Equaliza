@@ -15,6 +15,8 @@ DateTime _parse(String month) {
   return DateTime(int.parse(parts[0]), int.parse(parts[1]));
 }
 
+DateTime monthDate(String month) => _parse(month);
+
 String shiftMonthKey(String month, int step) {
   final date = _parse(month);
 

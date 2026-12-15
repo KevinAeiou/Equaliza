@@ -5,11 +5,13 @@ import '../../core/network/api_exception.dart';
 import '../../core/session/app_scope.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/formatters.dart';
+import '../../core/utils/period.dart';
 import '../../core/widgets/basics.dart';
 import '../../core/widgets/error_view.dart';
 import '../../core/widgets/form_fields.dart';
 import '../../core/widgets/overlays.dart';
 import '../../models/settlement.dart';
+import '../shell/app_section.dart';
 import 'payment_sheet.dart';
 import 'settlement_months.dart';
 import 'settlement_service.dart';
@@ -31,7 +33,7 @@ class SettlementScreen extends StatefulWidget {
 }
 
 class _SettlementScreenState extends State<SettlementScreen> {
-  late String _month = _valid(widget.initialMonth) ? widget.initialMonth! : currentMonthKey();
+  late String _month = _valid(widget.initialMonth) ? widget.initialMonth! : _sharedMonth();
   SettlementBalance? _balance;
   List<Settlement>? _history;
   ApiException? _error;
@@ -47,6 +49,12 @@ class _SettlementScreenState extends State<SettlementScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  String _sharedMonth() {
+    final month = monthKey(ShellScope.read(context).filters.value.period.from);
+
+    return month.compareTo(currentMonthKey()) > 0 ? currentMonthKey() : month;
   }
 
   Future<void> _load() async {
@@ -84,6 +92,10 @@ class _SettlementScreenState extends State<SettlementScreen> {
       _balance = null;
       _history = null;
     });
+
+    final filters = ShellScope.read(context).filters;
+
+    filters.value = filters.value.copyWith(type: PeriodType.month, period: periodFor(PeriodType.month, monthDate(_month)));
     _load();
   }
 
